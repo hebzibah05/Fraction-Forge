@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fraction Forge</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="workshop-bg" aria-hidden="true">
+    <div class="glow glow-amber"></div>
+    <div class="glow glow-violet"></div>
+    <div class="glow glow-teal"></div>
+    <div class="sparkles" id="sparkles"></div>
+  </div>
+
+  <main class="forge-shell">
+    <header class="forge-header">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">⚗️</span>
+        <div>
+          <h1 class="brand-title">Fraction Forge</h1>
+          <p class="brand-subtitle">Fantasy Workshop &amp; Alchemical Math Studio</p>
+        </div>
+      </div>
+
+      <div class="status-pill" id="engineStatus">
+        <span class="status-dot"></span>
+        <span>Workshop Ready</span>
+      </div>
+    </header>
+
+    <section class="forge-stage-card" aria-label="Game stage">
+      <canvas id="forgeCanvas" width="960" height="540"></canvas>
+
+      <div class="stage-overlay" id="titleOverlay">
+        <div class="crest" aria-hidden="true">⚒️</div>
+        <h2 class="overlay-title">Welcome to the Forge</h2>
+        <p class="overlay-copy">
+          The anvil is warm, the crystal vials are gleaming, and the enchanted
+          workshop is ready for crafting. Gameplay mechanics are not built yet.
+        </p>
+        <div class="overlay-actions">
+          <button type="button" class="btn btn-primary" id="previewBtn">
+            Ignite Forge Preview
+          </button>
+          <button type="button" class="btn btn-secondary" id="toggleAudioBtn" aria-pressed="true">
+            Sound: On
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="forge-footer">
+      <span>Fraction Forge v0.1 &middot; Project Scaffold</span>
+      <span>HTML &middot; CSS &middot; JavaScript (2D Canvas)</span>
+    </footer>
+  </main>
+
+  <script src="js/game.js"></script>
+</body>
+</html>
