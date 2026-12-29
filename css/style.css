@@ -363,6 +363,14 @@ body {
 
 .hud-level { border-color: rgba(167, 139, 250, 0.55); }
 .hud-progress { border-color: rgba(52, 211, 196, 0.55); }
+.hud-timer { border-color: rgba(255, 140, 66, 0.6); }
+.hud-timer.is-low {
+  border-color: var(--rose);
+  background: rgba(255, 107, 157, 0.2);
+}
+.hud-timer.is-low .hud-value {
+  color: #ffc2d7;
+}
 .hud-score { border-color: rgba(255, 203, 87, 0.55); }
 
 .hud-label {

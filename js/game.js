@@ -149,6 +149,9 @@ const ForgeApp = {
   operationMode: "add",
   score: 0,
   solvedCurrent: false,
+  timeLeft: 60,
+  timerInterval: null,
+  timeExpired: false,
 
   init() {
     this.canvas = document.getElementById("forgeCanvas");
@@ -186,10 +189,14 @@ const ForgeApp = {
       if (welcomeScreen) welcomeScreen.classList.add("is-hidden");
       if (levelCompleteScreen) levelCompleteScreen.classList.add("is-hidden");
       if (gameScreen) gameScreen.classList.remove("is-hidden");
+      if (!this.solvedCurrent && !this.timeExpired) {
+        this.startTimer();
+      }
     };
 
     const openWelcomeScreen = () => {
       this.inGame = false;
+      this.stopTimer();
       if (gameScreen) gameScreen.classList.add("is-hidden");
       if (levelCompleteScreen) levelCompleteScreen.classList.add("is-hidden");
       if (welcomeScreen) welcomeScreen.classList.remove("is-hidden");
@@ -252,8 +259,55 @@ const ForgeApp = {
     });
   },
 
+  startTimer() {
+    this.stopTimer();
+    this.updateTimerDisplay();
+    this.timerInterval = setInterval(() => {
+      if (!this.inGame || this.solvedCurrent || this.timeExpired) return;
+      this.timeLeft -= 1;
+      this.updateTimerDisplay();
+      if (this.timeLeft <= 0) {
+        this.handleTimeUp();
+      }
+    }, 1000);
+  },
+
+  stopTimer() {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  },
+
+  updateTimerDisplay() {
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerPill = document.getElementById("timerPill");
+    if (timerDisplay) timerDisplay.textContent = `${Math.max(0, this.timeLeft)}s`;
+    if (timerPill) timerPill.classList.toggle("is-low", this.timeLeft <= 10);
+  },
+
+  handleTimeUp() {
+    this.stopTimer();
+    this.timeExpired = true;
+    const feedbackText = document.getElementById("feedbackText");
+    const puzzleStatus = document.getElementById("puzzleStatus");
+    const checkBtn = document.getElementById("checkBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    if (feedbackText) {
+      feedbackText.textContent = "⏰ Time's up! Click Retry to try this puzzle again.";
+      feedbackText.className = "feedback-line is-error";
+    }
+    if (puzzleStatus) {
+      puzzleStatus.textContent = "Time's Up";
+      puzzleStatus.className = "status-chip is-warn";
+    }
+    if (checkBtn) checkBtn.disabled = true;
+    if (resetBtn) resetBtn.textContent = "Retry";
+  },
+
   showLevelComplete() {
     this.inGame = false;
+    this.stopTimer();
     const gameScreen = document.getElementById("gameScreen");
     const levelCompleteScreen = document.getElementById("levelCompleteScreen");
     const finalScoreDisplay = document.getElementById("finalScoreDisplay");
@@ -267,6 +321,17 @@ const ForgeApp = {
     this.selectedIndices.clear();
     this.usedHint = false;
     this.solvedCurrent = this.solvedPuzzles.has(index);
+    this.timeLeft = 60;
+    this.timeExpired = false;
+
+    const checkBtn = document.getElementById("checkBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    if (checkBtn) checkBtn.disabled = false;
+    if (resetBtn) resetBtn.textContent = "Clear";
+    this.updateTimerDisplay();
+    if (this.inGame) {
+      this.startTimer();
+    }
 
     const puzzle = PUZZLES[this.puzzleIndex];
     const progressDisplay = document.getElementById("progressDisplay");
@@ -518,6 +583,7 @@ const ForgeApp = {
     const isMatch = num * puzzle.targetDen === puzzle.targetNum * den;
 
     if (isMatch) {
+      this.stopTimer();
       let pointsMsg = "Already scored for this puzzle.";
       if (!this.solvedPuzzles.has(this.puzzleIndex)) {
         this.solvedPuzzles.add(this.puzzleIndex);
@@ -568,6 +634,10 @@ const ForgeApp = {
   },
 
   resetSelection() {
+    if (this.timeExpired) {
+      this.loadPuzzle(this.puzzleIndex);
+      return;
+    }
     this.selectedIndices.clear();
     const buttons = document.querySelectorAll("#pieceGrid .piece-btn");
     buttons.forEach((btn) => {
