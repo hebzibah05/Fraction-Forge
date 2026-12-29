@@ -90,6 +90,89 @@ const PUZZLES = [
   },
 ];
 
+const LEVEL_2_PUZZLES = [
+  {
+    level: 2,
+    title: "Reactor Charge (+)",
+    mode: "add",
+    targetNum: 7,
+    targetDen: 8,
+    unitDen: 8,
+    pieces: [
+      { num: 1, den: 2 },
+      { num: 3, den: 8 },
+      { num: 1, den: 4 },
+      { num: 1, den: 8 },
+    ],
+    hint: "Reactor 1: Add 1/2 and 3/8 (convert 1/2 to 4/8) to reach 7/8.",
+  },
+  {
+    level: 2,
+    title: "Coolant Balance (−)",
+    mode: "sub",
+    targetNum: 5,
+    targetDen: 12,
+    unitDen: 12,
+    pieces: [
+      { num: 3, den: 4 },
+      { num: 1, den: 3 },
+      { num: 1, den: 6 },
+      { num: 1, den: 4 },
+    ],
+    hint: "Reactor 2: Select 3/4 first, then subtract 1/3 (9/12 − 4/12 = 5/12).",
+  },
+  {
+    level: 2,
+    title: "Core Overdrive (+)",
+    mode: "add",
+    targetNum: 1,
+    targetDen: 1,
+    unitDen: 6,
+    pieces: [
+      { num: 1, den: 2 },
+      { num: 1, den: 3 },
+      { num: 1, den: 6 },
+      { num: 1, den: 4 },
+    ],
+    hint: "Reactor 3: Combine 1/2 + 1/3 + 1/6 to simplify to 1 whole (1/1).",
+  },
+  {
+    level: 2,
+    title: "Pressure Release (−)",
+    mode: "sub",
+    targetNum: 1,
+    targetDen: 6,
+    unitDen: 6,
+    pieces: [
+      { num: 2, den: 3 },
+      { num: 1, den: 2 },
+      { num: 1, den: 4 },
+      { num: 2, den: 6 },
+    ],
+    hint: "Reactor 4: Subtract 1/2 from 2/3 (4/6 − 3/6 = 1/6).",
+  },
+  {
+    level: 2,
+    title: "Final Stabilization (+)",
+    mode: "add",
+    targetNum: 11,
+    targetDen: 12,
+    unitDen: 12,
+    pieces: [
+      { num: 2, den: 3 },
+      { num: 1, den: 4 },
+      { num: 1, den: 6 },
+      { num: 1, den: 3 },
+    ],
+    hint: "Reactor 5: Add 2/3 and 1/4 (8/12 + 3/12 = 11/12) to stabilize the core!",
+  },
+];
+
+const LEVELS = {
+  1: { name: "Fraction Workshop", puzzles: PUZZLES, hasEnergy: false },
+  2: { name: "Resource Reactor", puzzles: LEVEL_2_PUZZLES, hasEnergy: true, maxEnergy: 5 },
+};
+
 function gcd(a, b) {
   let x = Math.abs(a);
   let y = Math.abs(b);
@@ -142,6 +225,7 @@ const ForgeApp = {
   embers: [],
   pulseBoost: 0,
 
+  currentLevel: 1,
   puzzleIndex: 0,
   selectedIndices: new Set(),
   solvedPuzzles: new Set(),
@@ -149,9 +233,20 @@ const ForgeApp = {
   operationMode: "add",
   score: 0,
   solvedCurrent: false,
+  energy: 5,
+  maxEnergy: 5,
+  outOfEnergy: false,
   timeLeft: 60,
   timerInterval: null,
   timeExpired: false,
+
+  getActivePuzzles() {
+    return LEVELS[this.currentLevel].puzzles;
+  },
+
+  getPuzzleKey(index) {
+    return `${this.currentLevel}-${index}`;
+  },
 
   init() {
     this.canvas = document.getElementById("forgeCanvas");
@@ -182,6 +277,7 @@ const ForgeApp = {
     const gameScreen = document.getElementById("gameScreen");
     const levelCompleteScreen = document.getElementById("levelCompleteScreen");
     const playAgainBtn = document.getElementById("playAgainBtn");
+    const nextLevelBtn = document.getElementById("nextLevelBtn");
     const completeHomeBtn = document.getElementById("completeHomeBtn");
 
     const openGameScreen = () => {
@@ -202,9 +298,12 @@ const ForgeApp = {
       if (welcomeScreen) welcomeScreen.classList.remove("is-hidden");
     };
 
-    const restartLevel = () => {
+    const restartLevel = (levelNum = this.currentLevel) => {
+      this.currentLevel = levelNum;
       this.score = 0;
       this.solvedPuzzles.clear();
+      this.energy = LEVELS[levelNum].maxEnergy || 5;
+      this.outOfEnergy = false;
       const scoreDisplay = document.getElementById("scoreDisplay");
       if (scoreDisplay) scoreDisplay.textContent = "0";
       this.loadPuzzle(0);
@@ -216,8 +315,9 @@ const ForgeApp = {
       hintBtn.addEventListener("click", () => {
         this.usedHint = true;
         const instructionText = document.getElementById("instructionText");
+        const activePuzzles = this.getActivePuzzles();
         if (instructionText) {
-          instructionText.textContent = PUZZLES[this.puzzleIndex].hint;
+          instructionText.textContent = activePuzzles[this.puzzleIndex].hint;
         }
         hintBtn.disabled = true;
         hintBtn.textContent = "Hint Used";
@@ -226,7 +326,8 @@ const ForgeApp = {
 
     if (startGameBtn) startGameBtn.addEventListener("click", openGameScreen);
     if (backHomeBtn) backHomeBtn.addEventListener("click", openWelcomeScreen);
-    if (playAgainBtn) playAgainBtn.addEventListener("click", restartLevel);
+    if (playAgainBtn) playAgainBtn.addEventListener("click", () => restartLevel(this.currentLevel));
+    if (nextLevelBtn) nextLevelBtn.addEventListener("click", () => restartLevel(2));
     if (completeHomeBtn) completeHomeBtn.addEventListener("click", openWelcomeScreen);
 
     if (toggleAudioBtn) {
@@ -244,7 +345,8 @@ const ForgeApp = {
     if (resetBtn) resetBtn.addEventListener("click", () => this.resetSelection());
     if (nextBtn) {
       nextBtn.addEventListener("click", () => {
-        if (this.puzzleIndex + 1 >= PUZZLES.length) {
+        const activePuzzles = this.getActivePuzzles();
+        if (this.puzzleIndex + 1 >= activePuzzles.length) {
           this.showLevelComplete();
         } else {
           this.loadPuzzle(this.puzzleIndex + 1);
@@ -308,32 +410,70 @@ const ForgeApp = {
   showLevelComplete() {
     this.inGame = false;
     this.stopTimer();
+    const levelInfo = LEVELS[this.currentLevel];
     const gameScreen = document.getElementById("gameScreen");
     const levelCompleteScreen = document.getElementById("levelCompleteScreen");
+    const completeEyebrow = document.getElementById("completeEyebrow");
+    const completeTitle = document.getElementById("completeTitle");
+    const completeDescription = document.getElementById("completeDescription");
     const finalScoreDisplay = document.getElementById("finalScoreDisplay");
+    const nextLevelBtn = document.getElementById("nextLevelBtn");
+
+    if (completeEyebrow) completeEyebrow.textContent = `Level ${this.currentLevel} Complete`;
+    if (completeTitle) completeTitle.textContent = levelInfo.name;
+    if (completeDescription) {
+      completeDescription.textContent =
+        this.currentLevel === 2
+          ? `Incredible work! You stabilized the Resource Reactor with ${this.energy} energy remaining!`
+          : "Amazing job, Master Fraction Smith! You solved all 5 puzzles using addition, subtraction, and simplification.";
+    }
+    if (nextLevelBtn) {
+      nextLevelBtn.classList.toggle("is-hidden", this.currentLevel !== 1);
+    }
     if (finalScoreDisplay) finalScoreDisplay.textContent = String(this.score);
     if (gameScreen) gameScreen.classList.add("is-hidden");
     if (levelCompleteScreen) levelCompleteScreen.classList.remove("is-hidden");
   },
 
+  updateEnergyDisplay() {
+    const energyPill = document.getElementById("energyPill");
+    const energyDisplay = document.getElementById("energyDisplay");
+    const hasEnergy = LEVELS[this.currentLevel].hasEnergy;
+    if (energyPill) {
+      energyPill.classList.toggle("is-hidden", !hasEnergy);
+      energyPill.classList.toggle("is-low", hasEnergy && this.energy <= 1);
+    }
+    if (energyDisplay && hasEnergy) {
+      energyDisplay.textContent = `${this.energy} / ${this.maxEnergy}`;
+    }
+  },
+
   loadPuzzle(index) {
+    const levelInfo = LEVELS[this.currentLevel];
+    const activePuzzles = levelInfo.puzzles;
     this.puzzleIndex = index;
     this.selectedIndices.clear();
     this.usedHint = false;
-    this.solvedCurrent = this.solvedPuzzles.has(index);
+    this.solvedCurrent = this.solvedPuzzles.has(this.getPuzzleKey(index));
     this.timeLeft = 60;
     this.timeExpired = false;
 
+    const levelLabel = document.getElementById("levelLabel");
+    const levelDisplay = document.getElementById("levelDisplay");
+    if (levelLabel) levelLabel.textContent = `Level ${this.currentLevel}`;
+    if (levelDisplay) levelDisplay.textContent = levelInfo.name;
+
     const checkBtn = document.getElementById("checkBtn");
     const resetBtn = document.getElementById("resetBtn");
-    if (checkBtn) checkBtn.disabled = false;
-    if (resetBtn) resetBtn.textContent = "Clear";
+    if (checkBtn) checkBtn.disabled = this.outOfEnergy;
+    if (resetBtn) resetBtn.textContent = this.outOfEnergy ? "Retry Level" : "Clear";
+    this.updateEnergyDisplay();
     this.updateTimerDisplay();
-    if (this.inGame) {
+    if (this.inGame && !this.outOfEnergy) {
       this.startTimer();
     }
 
-    const puzzle = PUZZLES[this.puzzleIndex];
+    const puzzle = activePuzzles[this.puzzleIndex];
     const progressDisplay = document.getElementById("progressDisplay");
     const targetFraction = document.getElementById("targetFraction");
     const instructionText = document.getElementById("instructionText");
@@ -343,7 +483,7 @@ const ForgeApp = {
     const pieceGrid = document.getElementById("pieceGrid");
 
     if (progressDisplay) {
-      progressDisplay.textContent = `${this.puzzleIndex + 1} / ${PUZZLES.length}`;
+      progressDisplay.textContent = `${this.puzzleIndex + 1} / ${activePuzzles.length}`;
     }
     if (targetFraction) targetFraction.textContent = `${puzzle.targetNum}/${puzzle.targetDen}`;
     if (instructionText) {
@@ -430,7 +570,7 @@ const ForgeApp = {
   },
 
   getCalculationBreakdown() {
-    const puzzle = PUZZLES[this.puzzleIndex];
+    const puzzle = this.getActivePuzzles()[this.puzzleIndex];
     const selected = Array.from(this.selectedIndices).map((idx) => puzzle.pieces[idx]);
     const isSub = this.operationMode === "sub";
     const opSymbol = isSub ? "−" : "+";
@@ -528,7 +668,7 @@ const ForgeApp = {
       return;
     }
 
-    const puzzle = PUZZLES[this.puzzleIndex];
+    const puzzle = this.getActivePuzzles()[this.puzzleIndex];
     const gridButtons = document.querySelectorAll("#pieceGrid .piece-btn");
 
     this.selectedIndices.forEach((idx) => {
@@ -550,7 +690,7 @@ const ForgeApp = {
   },
 
   checkAnswer() {
-    const puzzle = PUZZLES[this.puzzleIndex];
+    const puzzle = this.getActivePuzzles()[this.puzzleIndex];
     const feedbackText = document.getElementById("feedbackText");
     const puzzleStatus = document.getElementById("puzzleStatus");
     const scoreDisplay = document.getElementById("scoreDisplay");
@@ -584,9 +724,10 @@ const ForgeApp = {
 
     if (isMatch) {
       this.stopTimer();
+      const key = this.getPuzzleKey(this.puzzleIndex);
       let pointsMsg = "Already scored for this puzzle.";
-      if (!this.solvedPuzzles.has(this.puzzleIndex)) {
-        this.solvedPuzzles.add(this.puzzleIndex);
+      if (!this.solvedPuzzles.has(key)) {
+        this.solvedPuzzles.add(key);
         this.solvedCurrent = true;
         const basePoints = 10;
         const bonusPoints = this.usedHint ? 0 : 5;
@@ -611,6 +752,28 @@ const ForgeApp = {
       }
     } else {
       if (puzzleCard) puzzleCard.classList.add("flash-error");
+      if (LEVELS[this.currentLevel].hasEnergy && this.energy > 0) {
+        this.energy -= 1;
+        this.updateEnergyDisplay();
+        if (this.energy === 0) {
+          this.outOfEnergy = true;
+          this.stopTimer();
+          const checkBtn = document.getElementById("checkBtn");
+          const resetBtn = document.getElementById("resetBtn");
+          if (checkBtn) checkBtn.disabled = true;
+          if (resetBtn) resetBtn.textContent = "Retry Level";
+          if (feedbackText) {
+            feedbackText.textContent =
+              "⚡ Out of Energy! The Resource Reactor shut down. Click Retry Level to try again!";
+            feedbackText.className = "feedback-line is-error";
+          }
+          if (puzzleStatus) {
+            puzzleStatus.textContent = "No Energy";
+            puzzleStatus.className = "status-chip is-warn";
+          }
+          return;
+        }
+      }
       if (feedbackText) {
         const playerVal = num / den;
         const targetVal = puzzle.targetNum / puzzle.targetDen;
@@ -634,6 +797,16 @@ const ForgeApp = {
   },
 
   resetSelection() {
+    if (this.outOfEnergy) {
+      this.energy = LEVELS[this.currentLevel].maxEnergy || 5;
+      this.outOfEnergy = false;
+      this.score = 0;
+      this.solvedPuzzles.clear();
+      const scoreDisplay = document.getElementById("scoreDisplay");
+      if (scoreDisplay) scoreDisplay.textContent = "0";
+      this.loadPuzzle(0);
+      return;
+    }
     if (this.timeExpired) {
       this.loadPuzzle(this.puzzleIndex);
       return;
@@ -722,7 +895,7 @@ const ForgeApp = {
 
   render() {
     const { ctx, width, height } = this;
-    const puzzle = PUZZLES[this.puzzleIndex];
+    const puzzle = this.getActivePuzzles()[this.puzzleIndex];
     const { num, den } = this.getSelectedSum();
     const fillRatio = Math.max(0, Math.min(1, num / den));
 

@@ -56,7 +56,7 @@
 
       <div class="header-hud">
         <div class="hud-stat hud-level" aria-live="polite">
-          <span class="hud-label">Level 1</span>
+          <span class="hud-label" id="levelLabel">Level 1</span>
           <strong class="hud-value" id="levelDisplay">Fraction Workshop</strong>
         </div>
         <div class="hud-stat hud-progress" aria-live="polite">
@@ -66,6 +66,10 @@
         <div class="hud-stat hud-timer" id="timerPill" aria-live="polite">
           <span class="hud-label">Time</span>
           <strong class="hud-value" id="timerDisplay">60s</strong>
+        </div>
+        <div class="hud-stat hud-energy is-hidden" id="energyPill" aria-live="polite">
+          <span class="hud-label">Energy</span>
+          <strong class="hud-value" id="energyDisplay">5 / 5</strong>
         </div>
         <div class="hud-stat hud-score" aria-live="polite">
           <span class="hud-label">Score</span>
@@ -177,24 +181,27 @@
   <!-- Level Complete Screen -->
   <section class="level-complete-screen is-hidden" id="levelCompleteScreen" aria-label="Level complete">
     <div class="welcome-card complete-card">
-      <div class="welcome-crest" aria-hidden="true">🏆</div>
-      <p class="welcome-eyebrow">Level 1 Complete</p>
-      <h2 class="welcome-title">Fraction Workshop</h2>
-      <p class="welcome-description">
+      <div class="welcome-crest" id="completeCrest" aria-hidden="true">🏆</div>
+      <p class="welcome-eyebrow" id="completeEyebrow">Level 1 Complete</p>
+      <h2 class="welcome-title" id="completeTitle">Fraction Workshop</h2>
+      <p class="welcome-description" id="completeDescription">
         Amazing job, Master Fraction Smith! You solved all 5 puzzles using
         addition, subtraction, and simplification.
       </p>
       <div class="complete-stats">
         <div class="complete-stat">
           <span class="hud-label">Puzzles Solved</span>
-          <strong class="complete-stat-value">5 / 5</strong>
+          <strong class="complete-stat-value" id="completePuzzlesDisplay">5 / 5</strong>
         </div>
         <div class="complete-stat">
           <span class="hud-label">Final Score</span>
-          <strong class="complete-stat-value" id="finalScoreDisplay">500</strong>
+          <strong class="complete-stat-value" id="finalScoreDisplay">0</strong>
         </div>
       </div>
       <div class="complete-actions">
+        <button type="button" class="btn btn-teal" id="nextLevelBtn">
+          Start Level 2: Resource Reactor
+        </button>
         <button type="button" class="btn btn-start" id="playAgainBtn">
           Play Again
         </button>

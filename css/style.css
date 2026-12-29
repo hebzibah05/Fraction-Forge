@@ -371,6 +371,13 @@ body {
 .hud-timer.is-low .hud-value {
   color: #ffc2d7;
 }
+.hud-energy {
+  border-color: rgba(52, 211, 153, 0.6);
+}
+.hud-energy.is-low {
+  border-color: var(--rose);
+  background: rgba(255, 107, 157, 0.22);
+}
 .hud-score { border-color: rgba(255, 203, 87, 0.55); }
 
 .hud-label {
