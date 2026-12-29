@@ -1,7 +1,50 @@
 /**
- * Fraction Forge — Welcome Screen & Game Stage Scaffold
- * Colorful fantasy workshop theme shell.
+ * Fraction Forge — Welcome Screen & Main Gameplay Screen
+ * Colorful fantasy workshop theme with interactive fraction puzzles.
  */
+
+const PUZZLES = [
+  {
+    level: 1,
+    targetNum: 1,
+    targetDen: 2,
+    unitDen: 4,
+    pieces: [1, 1, 1, 1],
+    hint: "Select crystal quarters that add up to 1/2.",
+  },
+  {
+    level: 2,
+    targetNum: 3,
+    targetDen: 4,
+    unitDen: 4,
+    pieces: [1, 1, 1, 1],
+    hint: "Combine three 1/4 shards to forge 3/4.",
+  },
+  {
+    level: 3,
+    targetNum: 2,
+    targetDen: 3,
+    unitDen: 6,
+    pieces: [1, 2, 1, 2],
+    hint: "Mix sixths so your potion equals 2/3.",
+  },
+  {
+    level: 4,
+    targetNum: 5,
+    targetDen: 6,
+    unitDen: 6,
+    pieces: [1, 2, 2, 1],
+    hint: "Forge 5/6 using the glowing rune pieces.",
+  },
+  {
+    level: 5,
+    targetNum: 3,
+    targetDen: 5,
+    unitDen: 10,
+    pieces: [2, 2, 2, 1, 1],
+    hint: "Match 3/5 using tenths (remember: 3/5 = 6/10).",
+  },
+];
 
 const ForgeApp = {
   canvas: null,
@@ -13,6 +56,12 @@ const ForgeApp = {
   inGame: false,
   soundEnabled: true,
   embers: [],
+  pulseBoost: 0,
+
+  puzzleIndex: 0,
+  selectedIndices: new Set(),
+  score: 0,
+  solvedCurrent: false,
 
   init() {
     this.canvas = document.getElementById("forgeCanvas");
@@ -25,6 +74,7 @@ const ForgeApp = {
     this.seedAmbientSparkles();
     this.seedEmbers(28);
     this.bindUI();
+    this.loadPuzzle(0);
     this.startLoop();
   },
 
@@ -32,31 +82,26 @@ const ForgeApp = {
     const startGameBtn = document.getElementById("startGameBtn");
     const backHomeBtn = document.getElementById("backHomeBtn");
     const toggleAudioBtn = document.getElementById("toggleAudioBtn");
+    const checkBtn = document.getElementById("checkBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const nextBtn = document.getElementById("nextBtn");
     const welcomeScreen = document.getElementById("welcomeScreen");
     const gameScreen = document.getElementById("gameScreen");
-    const statusText = document.querySelector("#engineStatus span:last-child");
 
     const openGameScreen = () => {
       this.inGame = true;
       if (welcomeScreen) welcomeScreen.classList.add("is-hidden");
       if (gameScreen) gameScreen.classList.remove("is-hidden");
-      if (statusText) statusText.textContent = "Workshop Active";
     };
 
     const openWelcomeScreen = () => {
       this.inGame = false;
       if (gameScreen) gameScreen.classList.add("is-hidden");
       if (welcomeScreen) welcomeScreen.classList.remove("is-hidden");
-      if (statusText) statusText.textContent = "Workshop Ready";
     };
 
-    if (startGameBtn) {
-      startGameBtn.addEventListener("click", openGameScreen);
-    }
-
-    if (backHomeBtn) {
-      backHomeBtn.addEventListener("click", openWelcomeScreen);
-    }
+    if (startGameBtn) startGameBtn.addEventListener("click", openGameScreen);
+    if (backHomeBtn) backHomeBtn.addEventListener("click", openWelcomeScreen);
 
     if (toggleAudioBtn) {
       toggleAudioBtn.addEventListener("click", () => {
@@ -66,11 +111,141 @@ const ForgeApp = {
       });
     }
 
+    if (checkBtn) checkBtn.addEventListener("click", () => this.checkAnswer());
+    if (resetBtn) resetBtn.addEventListener("click", () => this.resetSelection());
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        const nextIdx = (this.puzzleIndex + 1) % PUZZLES.length;
+        this.loadPuzzle(nextIdx);
+      });
+    }
+
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && this.inGame) {
         openWelcomeScreen();
       }
     });
+  },
+
+  loadPuzzle(index) {
+    this.puzzleIndex = index;
+    this.selectedIndices.clear();
+    this.solvedCurrent = false;
+
+    const puzzle = PUZZLES[this.puzzleIndex];
+    const levelDisplay = document.getElementById("levelDisplay");
+    const targetFraction = document.getElementById("targetFraction");
+    const instructionText = document.getElementById("instructionText");
+    const feedbackText = document.getElementById("feedbackText");
+    const puzzleStatus = document.getElementById("puzzleStatus");
+    const pieceGrid = document.getElementById("pieceGrid");
+
+    if (levelDisplay) levelDisplay.textContent = String(puzzle.level);
+    if (targetFraction) targetFraction.textContent = `${puzzle.targetNum}/${puzzle.targetDen}`;
+    if (instructionText) instructionText.textContent = puzzle.hint;
+    if (feedbackText) feedbackText.textContent = "";
+    if (puzzleStatus) {
+      puzzleStatus.textContent = "Ready";
+      puzzleStatus.className = "status-chip";
+    }
+
+    if (pieceGrid) {
+      pieceGrid.innerHTML = "";
+      puzzle.pieces.forEach((num, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "piece-btn";
+        btn.textContent = `${num}/${puzzle.unitDen}`;
+        btn.setAttribute("aria-pressed", "false");
+        btn.addEventListener("click", () => this.togglePiece(idx, btn));
+        pieceGrid.appendChild(btn);
+      });
+    }
+
+    this.updateCurrentReadout();
+  },
+
+  togglePiece(index, buttonEl) {
+    if (this.selectedIndices.has(index)) {
+      this.selectedIndices.delete(index);
+      buttonEl.classList.remove("is-selected");
+      buttonEl.setAttribute("aria-pressed", "false");
+    } else {
+      this.selectedIndices.add(index);
+      buttonEl.classList.add("is-selected");
+      buttonEl.setAttribute("aria-pressed", "true");
+    }
+    this.pulseBoost = 0.5;
+    this.updateCurrentReadout();
+  },
+
+  getSelectedSum() {
+    const puzzle = PUZZLES[this.puzzleIndex];
+    let total = 0;
+    this.selectedIndices.forEach((idx) => {
+      total += puzzle.pieces[idx];
+    });
+    return { num: total, den: puzzle.unitDen };
+  },
+
+  updateCurrentReadout() {
+    const currentFraction = document.getElementById("currentFraction");
+    const { num, den } = this.getSelectedSum();
+    if (currentFraction) {
+      currentFraction.textContent = `${num}/${den}`;
+    }
+  },
+
+  checkAnswer() {
+    const puzzle = PUZZLES[this.puzzleIndex];
+    const { num, den } = this.getSelectedSum();
+    const feedbackText = document.getElementById("feedbackText");
+    const puzzleStatus = document.getElementById("puzzleStatus");
+    const scoreDisplay = document.getElementById("scoreDisplay");
+
+    const isMatch = num * puzzle.targetDen === puzzle.targetNum * den;
+
+    if (isMatch) {
+      if (!this.solvedCurrent) {
+        this.solvedCurrent = true;
+        this.score += 100;
+        if (scoreDisplay) scoreDisplay.textContent = String(this.score);
+      }
+      this.pulseBoost = 1.6;
+      if (feedbackText) {
+        feedbackText.textContent = "✨ Forged perfectly! +100 points. Try the next puzzle!";
+      }
+      if (puzzleStatus) {
+        puzzleStatus.textContent = "Forged!";
+        puzzleStatus.className = "status-chip is-success";
+      }
+    } else {
+      if (feedbackText) {
+        feedbackText.textContent =
+          `Not quite — ${num}/${den} doesn't match ${puzzle.targetNum}/${puzzle.targetDen}. Adjust your pieces and try again!`;
+      }
+      if (puzzleStatus) {
+        puzzleStatus.textContent = "Try Again";
+        puzzleStatus.className = "status-chip is-warn";
+      }
+    }
+  },
+
+  resetSelection() {
+    this.selectedIndices.clear();
+    const buttons = document.querySelectorAll("#pieceGrid .piece-btn");
+    buttons.forEach((btn) => {
+      btn.classList.remove("is-selected");
+      btn.setAttribute("aria-pressed", "false");
+    });
+    const feedbackText = document.getElementById("feedbackText");
+    const puzzleStatus = document.getElementById("puzzleStatus");
+    if (feedbackText) feedbackText.textContent = "";
+    if (puzzleStatus) {
+      puzzleStatus.textContent = "Ready";
+      puzzleStatus.className = "status-chip";
+    }
+    this.updateCurrentReadout();
   },
 
   seedAmbientSparkles() {
@@ -126,10 +301,11 @@ const ForgeApp = {
 
   update(dt) {
     this.time += dt;
+    this.pulseBoost = Math.max(0, this.pulseBoost - dt * 1.4);
 
     for (let i = 0; i < this.embers.length; i += 1) {
       const ember = this.embers[i];
-      ember.y -= ember.speedY * dt;
+      ember.y -= ember.speedY * (1 + this.pulseBoost) * dt;
       ember.x += Math.sin(this.time * 2 + ember.life) * ember.drift * dt;
 
       if (ember.y < 120) {
@@ -140,6 +316,9 @@ const ForgeApp = {
 
   render() {
     const { ctx, width, height } = this;
+    const puzzle = PUZZLES[this.puzzleIndex];
+    const { num, den } = this.getSelectedSum();
+    const fillRatio = Math.max(0, Math.min(1, num / den));
 
     // Workshop backdrop gradient
     const bg = ctx.createLinearGradient(0, 0, 0, height);
@@ -149,14 +328,15 @@ const ForgeApp = {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Warm arched hearth alcove
-    const archGlow = ctx.createRadialGradient(width / 2, 330, 30, width / 2, 330, 260);
-    archGlow.addColorStop(0, "rgba(255, 192, 92, 0.55)");
+    // Warm arched hearth alcove (brightens as you select/forge)
+    const glowRadius = 260 + this.pulseBoost * 45;
+    const archGlow = ctx.createRadialGradient(width / 2, 330, 30, width / 2, 330, glowRadius);
+    archGlow.addColorStop(0, `rgba(255, 198, 96, ${0.55 + this.pulseBoost * 0.2})`);
     archGlow.addColorStop(0.55, "rgba(255, 118, 72, 0.22)");
     archGlow.addColorStop(1, "rgba(255, 118, 72, 0)");
     ctx.fillStyle = archGlow;
     ctx.beginPath();
-    ctx.arc(width / 2, 330, 260, 0, Math.PI * 2);
+    ctx.arc(width / 2, 330, glowRadius, 0, Math.PI * 2);
     ctx.fill();
 
     // Stone arch silhouette
@@ -167,9 +347,12 @@ const ForgeApp = {
     ctx.lineTo(width / 2 - 175, 430);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 203, 87, 0.28)";
+    ctx.strokeStyle = "rgba(255, 203, 87, 0.34)";
     ctx.lineWidth = 4;
     ctx.stroke();
+
+    // Visual Fraction Bar above the hearth
+    this.drawFractionMeter(width / 2 - 170, 56, 340, 36, num, den, fillRatio, puzzle);
 
     // Decorative shelves + potion vials
     this.drawShelf(115, 210, 150);
@@ -185,7 +368,7 @@ const ForgeApp = {
     // Rising forge embers
     for (const ember of this.embers) {
       const alpha = Math.max(0, Math.min(1, (ember.y - 120) / 220));
-      ctx.globalAlpha = alpha * 0.85;
+      ctx.globalAlpha = alpha * 0.88;
       ctx.fillStyle = ember.color;
       ctx.beginPath();
       ctx.arc(ember.x, ember.y, ember.radius, 0, Math.PI * 2);
@@ -207,12 +390,60 @@ const ForgeApp = {
 
     // Center fantasy anvil
     this.drawAnvil(width / 2, 420);
+  },
 
-    // Subtle ready message
-    ctx.fillStyle = "rgba(255, 246, 229, 0.9)";
-    ctx.font = "600 18px 'Trebuchet MS', sans-serif";
+  drawFractionMeter(x, y, w, h, num, den, fillRatio, puzzle) {
+    const { ctx } = this;
+    ctx.save();
+
+    // Label
+    ctx.fillStyle = "#fff7e8";
+    ctx.font = "700 16px 'Trebuchet MS', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Game Screen Ready — Puzzle Gameplay Coming Soon", width / 2, 62);
+    ctx.fillText(
+      `Target: ${puzzle.targetNum}/${puzzle.targetDen}   •   Current Mix: ${num}/${den}`,
+      x + w / 2,
+      y - 12
+    );
+
+    // Track
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.fillRect(x, y, w, h);
+
+    // Fill
+    const fillGrad = ctx.createLinearGradient(x, y, x + w, y);
+    fillGrad.addColorStop(0, "#34d3c4");
+    fillGrad.addColorStop(1, "#ffcb57");
+    ctx.fillStyle = fillGrad;
+    ctx.fillRect(x, y, w * fillRatio, h);
+
+    // Segment dividers
+    ctx.strokeStyle = "rgba(27, 18, 48, 0.65)";
+    ctx.lineWidth = 2;
+    for (let i = 1; i < den; i += 1) {
+      const sx = x + (w / den) * i;
+      ctx.beginPath();
+      ctx.moveTo(sx, y);
+      ctx.lineTo(sx, y + h);
+      ctx.stroke();
+    }
+
+    // Target marker line
+    const targetRatio = puzzle.targetNum / puzzle.targetDen;
+    const tx = x + w * targetRatio;
+    ctx.strokeStyle = "#ffcb57";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(tx, y - 6);
+    ctx.lineTo(tx, y + h + 6);
+    ctx.stroke();
+
+    // Border
+    ctx.strokeStyle = "rgba(255, 203, 87, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+
+    ctx.restore();
   },
 
   drawShelf(x, y, w) {
@@ -281,8 +512,8 @@ const ForgeApp = {
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = "#ffcb57";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = this.solvedCurrent ? "#34d3c4" : "#ffcb57";
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-14, -40);
     ctx.lineTo(14, -40);

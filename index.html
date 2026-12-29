@@ -43,7 +43,7 @@
     </div>
   </section>
 
-  <!-- Game Screen -->
+  <!-- Main Gameplay Screen -->
   <main class="forge-shell is-hidden" id="gameScreen" aria-label="Game screen">
     <header class="forge-header">
       <div class="brand">
@@ -54,10 +54,14 @@
         </div>
       </div>
 
-      <div class="header-actions">
-        <div class="status-pill" id="engineStatus">
-          <span class="status-dot"></span>
-          <span>Workshop Ready</span>
+      <div class="header-hud">
+        <div class="hud-stat hud-level" aria-live="polite">
+          <span class="hud-label">Level</span>
+          <strong class="hud-value" id="levelDisplay">1</strong>
+        </div>
+        <div class="hud-stat hud-score" aria-live="polite">
+          <span class="hud-label">Score</span>
+          <strong class="hud-value" id="scoreDisplay">0</strong>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" id="toggleAudioBtn" aria-pressed="true">
           Sound: On
@@ -68,12 +72,66 @@
       </div>
     </header>
 
-    <section class="forge-stage-card" aria-label="Game stage">
-      <canvas id="forgeCanvas" width="960" height="540"></canvas>
-    </section>
+    <div class="gameplay-grid">
+      <!-- Game Area (Canvas Stage) -->
+      <section class="forge-stage-card" aria-label="Game area">
+        <canvas id="forgeCanvas" width="960" height="540"></canvas>
+      </section>
+
+      <!-- Side Panel: Instruction + Fraction Puzzle -->
+      <aside class="side-panel" aria-label="Puzzle and instructions">
+        <!-- Instruction Panel -->
+        <section class="panel-card instruction-card" aria-label="Instructions">
+          <h3 class="panel-title">📜 Instructions</h3>
+          <p class="panel-copy" id="instructionText">
+            Select the crystal fraction pieces below so their sum matches the
+            <strong>Target Fraction</strong>. Then press <strong>Forge!</strong>
+            to power up the anvil and earn points.
+          </p>
+        </section>
+
+        <!-- Fraction Puzzle Section -->
+        <section class="panel-card puzzle-card" aria-label="Fraction puzzle">
+          <div class="puzzle-header">
+            <h3 class="panel-title">🔮 Fraction Puzzle</h3>
+            <span class="status-chip" id="puzzleStatus">Ready</span>
+          </div>
+
+          <div class="fraction-readout">
+            <div class="fraction-box target-box">
+              <span class="fraction-box-label">Target</span>
+              <span class="fraction-value" id="targetFraction">1/2</span>
+            </div>
+            <div class="fraction-operator">=</div>
+            <div class="fraction-box current-box">
+              <span class="fraction-box-label">Your Mix</span>
+              <span class="fraction-value" id="currentFraction">0/4</span>
+            </div>
+          </div>
+
+          <div class="piece-grid" id="pieceGrid" role="group" aria-label="Fraction pieces">
+            <!-- Populated by js/game.js -->
+          </div>
+
+          <p class="feedback-line" id="feedbackText" aria-live="polite"></p>
+
+          <div class="puzzle-actions">
+            <button type="button" class="btn btn-forge" id="checkBtn">
+              Forge!
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="resetBtn">
+              Reset
+            </button>
+            <button type="button" class="btn btn-teal btn-sm" id="nextBtn">
+              Next Puzzle
+            </button>
+          </div>
+        </section>
+      </aside>
+    </div>
 
     <footer class="forge-footer">
-      <span>Fraction Forge v0.2 &middot; Welcome &amp; Game Screen</span>
+      <span>Fraction Forge v0.3 &middot; Main Gameplay Screen</span>
       <span>Press Esc to return to the Welcome Screen</span>
     </footer>
   </main>
