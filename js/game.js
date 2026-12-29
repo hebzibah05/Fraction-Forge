@@ -93,78 +93,85 @@ const PUZZLES = [
 const LEVEL_2_PUZZLES = [
   {
     level: 2,
-    title: "Reactor Charge (+)",
+    title: "Equivalent Flux",
+    mode: "add",
+    targetNum: 3,
+    targetDen: 4,
+    unitDen: 8,
+    prompt: "Find equivalent fractions that sum to 3/4 using different denominators.",
+    pieces: [
+      { num: 2, den: 8 },
+      { num: 1, den: 2 },
+      { num: 2, den: 6 },
+      { num: 1, den: 3 },
+    ],
+    hint: "Reactor 1: 2/8 simplifies to 1/4, and 1/4 + 1/2 = 3/4!",
+  },
+  {
+    level: 2,
+    title: "Different Denominators (+)",
     mode: "add",
     targetNum: 7,
     targetDen: 8,
     unitDen: 8,
+    prompt: "Add two fractions with different denominators to hit 7/8.",
     pieces: [
       { num: 1, den: 2 },
       { num: 3, den: 8 },
       { num: 1, den: 4 },
-      { num: 1, den: 8 },
+      { num: 1, den: 6 },
     ],
-    hint: "Reactor 1: Add 1/2 and 3/8 (convert 1/2 to 4/8) to reach 7/8.",
+    hint: "Reactor 2: Convert 1/2 to 4/8, then add 3/8 to reach 7/8.",
   },
   {
     level: 2,
-    title: "Coolant Balance (−)",
+    title: "Coolant Difference (−)",
     mode: "sub",
     targetNum: 5,
     targetDen: 12,
     unitDen: 12,
+    prompt: "Subtract two fractions with different denominators to forge 5/12.",
     pieces: [
       { num: 3, den: 4 },
       { num: 1, den: 3 },
-      { num: 1, den: 6 },
-      { num: 1, den: 4 },
-    ],
-    hint: "Reactor 2: Select 3/4 first, then subtract 1/3 (9/12 − 4/12 = 5/12).",
-  },
-  {
-    level: 2,
-    title: "Core Overdrive (+)",
-    mode: "add",
-    targetNum: 1,
-    targetDen: 1,
-    unitDen: 6,
-    pieces: [
       { num: 1, den: 2 },
-      { num: 1, den: 3 },
       { num: 1, den: 6 },
-      { num: 1, den: 4 },
     ],
-    hint: "Reactor 3: Combine 1/2 + 1/3 + 1/6 to simplify to 1 whole (1/1).",
+    hint: "Reactor 3: Select 3/4 first, then subtract 1/3 (9/12 − 4/12 = 5/12).",
   },
   {
     level: 2,
-    title: "Pressure Release (−)",
-    mode: "sub",
-    targetNum: 1,
-    targetDen: 6,
-    unitDen: 6,
-    pieces: [
-      { num: 2, den: 3 },
-      { num: 1, den: 2 },
-      { num: 1, den: 4 },
-      { num: 2, den: 6 },
-    ],
-    hint: "Reactor 4: Subtract 1/2 from 2/3 (4/6 − 3/6 = 1/6).",
-  },
-  {
-    level: 2,
-    title: "Final Stabilization (+)",
+    title: "Mixed Number Surge (+)",
     mode: "add",
-    targetNum: 11,
-    targetDen: 12,
-    unitDen: 12,
+    targetNum: 5,
+    targetDen: 4,
+    unitDen: 4,
+    targetLabel: "1 1/4",
+    prompt: "Combine fractions to build the mixed number 1 1/4 (equivalent to 5/4).",
     pieces: [
-      { num: 2, den: 3 },
-      { num: 1, den: 4 },
-      { num: 1, den: 6 },
+      { num: 3, den: 4 },
+      { num: 1, den: 2 },
+      { num: 2, den: 4 },
       { num: 1, den: 3 },
     ],
-    hint: "Reactor 5: Add 2/3 and 1/4 (8/12 + 3/12 = 11/12) to stabilize the core!",
+    hint: "Reactor 4: Add 3/4 + 1/2 = 5/4 = 1 1/4 (or 3/4 + 2/4).",
+  },
+  {
+    level: 2,
+    title: "Master Reactor Mixed (+)",
+    mode: "add",
+    targetNum: 3,
+    targetDen: 2,
+    unitDen: 6,
+    targetLabel: "1 1/2",
+    prompt: "Final challenge: combine equivalent fractions & different denominators to reach 1 1/2 (3/2).",
+    pieces: [
+      { num: 2, den: 3 },
+      { num: 5, den: 6 },
+      { num: 1, den: 2 },
+      { num: 1, den: 4 },
+    ],
+    hint: "Reactor 5: Add 2/3 (4/6) + 5/6 = 9/6 = 3/2 = 1 1/2!",
   },
 ];
 
@@ -485,9 +492,13 @@ const ForgeApp = {
     if (progressDisplay) {
       progressDisplay.textContent = `${this.puzzleIndex + 1} / ${activePuzzles.length}`;
     }
-    if (targetFraction) targetFraction.textContent = `${puzzle.targetNum}/${puzzle.targetDen}`;
+    if (targetFraction) {
+      targetFraction.textContent =
+        puzzle.targetLabel || `${puzzle.targetNum}/${puzzle.targetDen}`;
+    }
     if (instructionText) {
       instructionText.textContent =
+        puzzle.prompt ||
         "Select fraction tiles to match the Target Fraction. Earn +10 pts, plus +5 bonus pts without a hint!";
     }
     if (hintBtn) {
