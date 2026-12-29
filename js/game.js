@@ -15,21 +15,53 @@ const TILE_THEMES = [
 const PUZZLES = [
   {
     level: 1,
+    title: "Addition Basics",
+    mode: "add",
     targetNum: 3,
     targetDen: 4,
-    unitDen: 12,
+    unitDen: 4,
     pieces: [
-      { num: 1, den: 2 },
+      { num: 1, den: 4 },
+      { num: 2, den: 4 },
       { num: 1, den: 4 },
       { num: 1, den: 3 },
-      { num: 3, den: 4 },
-      { num: 1, den: 6 },
-      { num: 1, den: 3 },
     ],
-    hint: "Select colorful fraction tiles that add up to 3/4 (try 1/2 + 1/4 or 3/4!).",
+    hint: "Puzzle 1 (Addition): Select two quarters-based tiles that add up to 3/4.",
   },
   {
-    level: 2,
+    level: 1,
+    title: "Simplification",
+    mode: "add",
+    targetNum: 1,
+    targetDen: 2,
+    unitDen: 4,
+    pieces: [
+      { num: 2, den: 4 },
+      { num: 1, den: 4 },
+      { num: 1, den: 3 },
+      { num: 2, den: 6 },
+    ],
+    hint: "Puzzle 2 (Simplification): Select a fraction that simplifies to 1/2 (like 2/4).",
+  },
+  {
+    level: 1,
+    title: "Simple Subtraction",
+    mode: "sub",
+    targetNum: 1,
+    targetDen: 3,
+    unitDen: 3,
+    pieces: [
+      { num: 2, den: 3 },
+      { num: 1, den: 3 },
+      { num: 1, den: 2 },
+      { num: 1, den: 4 },
+    ],
+    hint: "Puzzle 3 (Subtraction): Subtract the smaller third from the larger one to get 1/3.",
+  },
+  {
+    level: 1,
+    title: "Different Denominators (+)",
+    mode: "add",
     targetNum: 5,
     targetDen: 6,
     unitDen: 6,
@@ -37,56 +69,24 @@ const PUZZLES = [
       { num: 1, den: 2 },
       { num: 1, den: 3 },
       { num: 1, den: 6 },
-      { num: 2, den: 6 },
-      { num: 1, den: 2 },
-      { num: 2, den: 3 },
+      { num: 1, den: 4 },
     ],
-    hint: "Combine fraction tiles such as 1/2 + 1/3 to forge 5/6.",
+    hint: "Puzzle 4 (Addition): Add two fractions with different denominators to make 5/6.",
   },
   {
-    level: 3,
+    level: 1,
+    title: "Challenge (− & Simplify)",
+    mode: "sub",
     targetNum: 1,
-    targetDen: 1,
-    unitDen: 12,
+    targetDen: 4,
+    unitDen: 4,
     pieces: [
-      { num: 1, den: 2 },
-      { num: 1, den: 3 },
-      { num: 1, den: 4 },
-      { num: 1, den: 6 },
       { num: 3, den: 4 },
-      { num: 2, den: 3 },
-    ],
-    hint: "Forge 1 whole (1/1) using any matching combination of tiles.",
-  },
-  {
-    level: 4,
-    targetNum: 7,
-    targetDen: 8,
-    unitDen: 8,
-    pieces: [
-      { num: 1, den: 2 },
-      { num: 3, den: 8 },
-      { num: 1, den: 4 },
-      { num: 1, den: 8 },
-      { num: 5, den: 8 },
-      { num: 1, den: 2 },
-    ],
-    hint: "Mix halves, quarters, and eighths to reach 7/8.",
-  },
-  {
-    level: 5,
-    targetNum: 2,
-    targetDen: 3,
-    unitDen: 6,
-    pieces: [
-      { num: 1, den: 3 },
-      { num: 1, den: 6 },
       { num: 1, den: 2 },
       { num: 1, den: 3 },
       { num: 2, den: 6 },
-      { num: 1, den: 6 },
     ],
-    hint: "Match 2/3 using thirds, halves, or sixths.",
+    hint: "Puzzle 5 (Subtraction): Select 3/4 first, then subtract 1/2 to forge 1/4!",
   },
 ];
 
@@ -175,21 +175,36 @@ const ForgeApp = {
     const modeSubBtn = document.getElementById("modeSubBtn");
     const welcomeScreen = document.getElementById("welcomeScreen");
     const gameScreen = document.getElementById("gameScreen");
+    const levelCompleteScreen = document.getElementById("levelCompleteScreen");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    const completeHomeBtn = document.getElementById("completeHomeBtn");
 
     const openGameScreen = () => {
       this.inGame = true;
       if (welcomeScreen) welcomeScreen.classList.add("is-hidden");
+      if (levelCompleteScreen) levelCompleteScreen.classList.add("is-hidden");
       if (gameScreen) gameScreen.classList.remove("is-hidden");
     };
 
     const openWelcomeScreen = () => {
       this.inGame = false;
       if (gameScreen) gameScreen.classList.add("is-hidden");
+      if (levelCompleteScreen) levelCompleteScreen.classList.add("is-hidden");
       if (welcomeScreen) welcomeScreen.classList.remove("is-hidden");
+    };
+
+    const restartLevel = () => {
+      this.score = 0;
+      const scoreDisplay = document.getElementById("scoreDisplay");
+      if (scoreDisplay) scoreDisplay.textContent = "0";
+      this.loadPuzzle(0);
+      openGameScreen();
     };
 
     if (startGameBtn) startGameBtn.addEventListener("click", openGameScreen);
     if (backHomeBtn) backHomeBtn.addEventListener("click", openWelcomeScreen);
+    if (playAgainBtn) playAgainBtn.addEventListener("click", restartLevel);
+    if (completeHomeBtn) completeHomeBtn.addEventListener("click", openWelcomeScreen);
 
     if (toggleAudioBtn) {
       toggleAudioBtn.addEventListener("click", () => {
@@ -206,8 +221,11 @@ const ForgeApp = {
     if (resetBtn) resetBtn.addEventListener("click", () => this.resetSelection());
     if (nextBtn) {
       nextBtn.addEventListener("click", () => {
-        const nextIdx = (this.puzzleIndex + 1) % PUZZLES.length;
-        this.loadPuzzle(nextIdx);
+        if (this.puzzleIndex + 1 >= PUZZLES.length) {
+          this.showLevelComplete();
+        } else {
+          this.loadPuzzle(this.puzzleIndex + 1);
+        }
       });
     }
 
@@ -218,20 +236,32 @@ const ForgeApp = {
     });
   },
 
+  showLevelComplete() {
+    this.inGame = false;
+    const gameScreen = document.getElementById("gameScreen");
+    const levelCompleteScreen = document.getElementById("levelCompleteScreen");
+    const finalScoreDisplay = document.getElementById("finalScoreDisplay");
+    if (finalScoreDisplay) finalScoreDisplay.textContent = String(this.score);
+    if (gameScreen) gameScreen.classList.add("is-hidden");
+    if (levelCompleteScreen) levelCompleteScreen.classList.remove("is-hidden");
+  },
+
   loadPuzzle(index) {
     this.puzzleIndex = index;
     this.selectedIndices.clear();
     this.solvedCurrent = false;
 
     const puzzle = PUZZLES[this.puzzleIndex];
-    const levelDisplay = document.getElementById("levelDisplay");
+    const progressDisplay = document.getElementById("progressDisplay");
     const targetFraction = document.getElementById("targetFraction");
     const instructionText = document.getElementById("instructionText");
     const feedbackText = document.getElementById("feedbackText");
     const puzzleStatus = document.getElementById("puzzleStatus");
     const pieceGrid = document.getElementById("pieceGrid");
 
-    if (levelDisplay) levelDisplay.textContent = String(puzzle.level);
+    if (progressDisplay) {
+      progressDisplay.textContent = `${this.puzzleIndex + 1} / ${PUZZLES.length}`;
+    }
     if (targetFraction) targetFraction.textContent = `${puzzle.targetNum}/${puzzle.targetDen}`;
     if (instructionText) instructionText.textContent = puzzle.hint;
     if (feedbackText) feedbackText.textContent = "";
@@ -239,6 +269,7 @@ const ForgeApp = {
       puzzleStatus.textContent = "Ready";
       puzzleStatus.className = "status-chip";
     }
+    this.setOperationMode(puzzle.mode || "add");
 
     if (pieceGrid) {
       pieceGrid.innerHTML = "";
