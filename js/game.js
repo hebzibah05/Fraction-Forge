@@ -430,18 +430,36 @@ const ForgeApp = {
 
   checkAnswer() {
     const puzzle = PUZZLES[this.puzzleIndex];
-    const { num, den } = this.getSelectedSum();
     const feedbackText = document.getElementById("feedbackText");
     const puzzleStatus = document.getElementById("puzzleStatus");
     const scoreDisplay = document.getElementById("scoreDisplay");
-
-    const isMatch = num * puzzle.targetDen === puzzle.targetNum * den;
     const puzzleCard = document.querySelector(".puzzle-card");
 
     if (puzzleCard) {
       puzzleCard.classList.remove("flash-success", "flash-error");
       void puzzleCard.offsetWidth;
     }
+
+    // Prevent empty submissions
+    if (this.selectedIndices.size === 0) {
+      if (puzzleCard) puzzleCard.classList.add("flash-error");
+      if (feedbackText) {
+        feedbackText.textContent =
+          "Please select at least one fraction tile before submitting!";
+        feedbackText.className = "feedback-line is-error";
+      }
+      if (puzzleStatus) {
+        puzzleStatus.textContent = "Select Tiles";
+        puzzleStatus.className = "status-chip is-warn";
+      }
+      return;
+    }
+
+    const breakdown = this.getCalculationBreakdown();
+    const { num, den } = breakdown;
+
+    // Accept equivalent fractions (e.g., 2/4 and 1/2) via cross-multiplication
+    const isMatch = num * puzzle.targetDen === puzzle.targetNum * den;
 
     if (isMatch) {
       if (!this.solvedCurrent) {
@@ -452,24 +470,29 @@ const ForgeApp = {
       this.pulseBoost = 1.6;
       if (puzzleCard) puzzleCard.classList.add("flash-success");
       if (feedbackText) {
-        const expr = this.getCalculationBreakdown().equationText;
         feedbackText.textContent =
-          `🎉 Awesome work, Fraction Smith! ${expr} matches ${puzzle.targetNum}/${puzzle.targetDen}! (+100 points)`;
+          `✅ Correct! ${breakdown.equationText} equals ${puzzle.targetNum}/${puzzle.targetDen}! (+100 points)`;
         feedbackText.className = "feedback-line is-success";
       }
       if (puzzleStatus) {
-        puzzleStatus.textContent = "Forged!";
+        puzzleStatus.textContent = "Correct!";
         puzzleStatus.className = "status-chip is-success";
       }
     } else {
       if (puzzleCard) puzzleCard.classList.add("flash-error");
       if (feedbackText) {
-        const extraHint =
-          this.operationMode === "sub" && num < 0
-            ? " Tip: select the larger fraction first when subtracting!"
-            : " Try adjusting your tiles or switching between + Add and − Subtract.";
+        const playerVal = num / den;
+        const targetVal = puzzle.targetNum / puzzle.targetDen;
+        let hint = " Try adjusting your tiles or switching between + Add and − Subtract.";
+        if (this.operationMode === "sub" && num < 0) {
+          hint = " Hint: select the larger fraction first when subtracting!";
+        } else if (playerVal < targetVal) {
+          hint = " Hint: your mix is too small — try adding a larger fraction tile!";
+        } else if (playerVal > targetVal) {
+          hint = " Hint: your mix is too large — try removing a tile or subtracting!";
+        }
         feedbackText.textContent =
-          `Not quite — ${num}/${den} doesn't match ${puzzle.targetNum}/${puzzle.targetDen}.${extraHint}`;
+          `Not quite — ${num}/${den} doesn't match ${puzzle.targetNum}/${puzzle.targetDen}.${hint}`;
         feedbackText.className = "feedback-line is-error";
       }
       if (puzzleStatus) {
