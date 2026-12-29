@@ -195,6 +195,49 @@ function lcm(a, b) {
   return Math.abs(a * b) / gcd(a, b);
 }
 
+/** Lightweight Web Audio synthesizer (respects the Sound toggle). */
+const SoundFX = {
+  ctx: null,
+  ensure() {
+    if (!this.ctx && typeof window !== "undefined") {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    return this.ctx;
+  },
+  tone(freq, duration = 0.12, type = "sine", delay = 0) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  },
+  play(kind, enabled) {
+    if (!enabled) return;
+    if (kind === "click") this.tone(520, 0.08, "triangle");
+    else if (kind === "correct") {
+      this.tone(523, 0.12, "triangle", 0);
+      this.tone(659, 0.12, "triangle", 0.09);
+      this.tone(784, 0.2, "triangle", 0.18);
+    } else if (kind === "wrong") {
+      this.tone(220, 0.16, "sawtooth", 0);
+      this.tone(180, 0.2, "sawtooth", 0.12);
+    } else if (kind === "win") {
+      [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.22, "triangle", i * 0.1));
+    } else if (kind === "lose") {
+      [330, 277, 220].forEach((f, i) => this.tone(f, 0.22, "sawtooth", i * 0.14));
+    }
+  },
+};
+
 /**
  * Reduces a fraction to its simplest form using the greatest common divisor (GCD).
  * Example: simplifyFraction(6, 9) => { num: 2, den: 3, divisor: 3, text: "2/3" }
@@ -283,14 +326,18 @@ const ForgeApp = {
     const welcomeScreen = document.getElementById("welcomeScreen");
     const gameScreen = document.getElementById("gameScreen");
     const levelCompleteScreen = document.getElementById("levelCompleteScreen");
+    const loseScreen = document.getElementById("loseScreen");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const nextLevelBtn = document.getElementById("nextLevelBtn");
     const completeHomeBtn = document.getElementById("completeHomeBtn");
+    const loseRetryBtn = document.getElementById("loseRetryBtn");
+    const loseHomeBtn = document.getElementById("loseHomeBtn");
 
     const openGameScreen = () => {
       this.inGame = true;
       if (welcomeScreen) welcomeScreen.classList.add("is-hidden");
       if (levelCompleteScreen) levelCompleteScreen.classList.add("is-hidden");
+      if (loseScreen) loseScreen.classList.add("is-hidden");
       if (gameScreen) gameScreen.classList.remove("is-hidden");
       if (!this.solvedCurrent && !this.timeExpired) {
         this.startTimer();
@@ -302,6 +349,7 @@ const ForgeApp = {
       this.stopTimer();
       if (gameScreen) gameScreen.classList.add("is-hidden");
       if (levelCompleteScreen) levelCompleteScreen.classList.add("is-hidden");
+      if (loseScreen) loseScreen.classList.add("is-hidden");
       if (welcomeScreen) welcomeScreen.classList.remove("is-hidden");
     };
 
@@ -321,6 +369,7 @@ const ForgeApp = {
     if (hintBtn) {
       hintBtn.addEventListener("click", () => {
         this.usedHint = true;
+        SoundFX.play("click", this.soundEnabled);
         const instructionText = document.getElementById("instructionText");
         const activePuzzles = this.getActivePuzzles();
         if (instructionText) {
@@ -336,6 +385,8 @@ const ForgeApp = {
     if (playAgainBtn) playAgainBtn.addEventListener("click", () => restartLevel(this.currentLevel));
     if (nextLevelBtn) nextLevelBtn.addEventListener("click", () => restartLevel(2));
     if (completeHomeBtn) completeHomeBtn.addEventListener("click", openWelcomeScreen);
+    if (loseRetryBtn) loseRetryBtn.addEventListener("click", () => restartLevel(this.currentLevel));
+    if (loseHomeBtn) loseHomeBtn.addEventListener("click", openWelcomeScreen);
 
     if (toggleAudioBtn) {
       toggleAudioBtn.addEventListener("click", () => {
@@ -395,6 +446,20 @@ const ForgeApp = {
     if (timerPill) timerPill.classList.toggle("is-low", this.timeLeft <= 10);
   },
 
+  showLoseScreen(reason = "Out of Energy", message = "The Resource Reactor ran out of energy. Give it another shot!") {
+    this.inGame = false;
+    this.stopTimer();
+    SoundFX.play("lose", this.soundEnabled);
+    const gameScreen = document.getElementById("gameScreen");
+    const loseScreen = document.getElementById("loseScreen");
+    const loseEyebrow = document.getElementById("loseEyebrow");
+    const loseDescription = document.getElementById("loseDescription");
+    if (loseEyebrow) loseEyebrow.textContent = reason;
+    if (loseDescription) loseDescription.textContent = message;
+    if (gameScreen) gameScreen.classList.add("is-hidden");
+    if (loseScreen) loseScreen.classList.remove("is-hidden");
+  },
+
   handleTimeUp() {
     this.stopTimer();
     this.timeExpired = true;
@@ -412,11 +477,13 @@ const ForgeApp = {
     }
     if (checkBtn) checkBtn.disabled = true;
     if (resetBtn) resetBtn.textContent = "Retry";
+    SoundFX.play("lose", this.soundEnabled);
   },
 
   showLevelComplete() {
     this.inGame = false;
     this.stopTimer();
+    SoundFX.play("win", this.soundEnabled);
     const levelInfo = LEVELS[this.currentLevel];
     const gameScreen = document.getElementById("gameScreen");
     const levelCompleteScreen = document.getElementById("levelCompleteScreen");
@@ -562,6 +629,7 @@ const ForgeApp = {
       buttonEl.setAttribute("aria-pressed", "true");
     }
     this.pulseBoost = 0.55;
+    SoundFX.play("click", this.soundEnabled);
     this.updateCurrentReadout();
   },
 
@@ -735,6 +803,7 @@ const ForgeApp = {
 
     if (isMatch) {
       this.stopTimer();
+      SoundFX.play("correct", this.soundEnabled);
       const key = this.getPuzzleKey(this.puzzleIndex);
       let pointsMsg = "Already scored for this puzzle.";
       if (!this.solvedPuzzles.has(key)) {
@@ -762,26 +831,17 @@ const ForgeApp = {
         puzzleStatus.className = "status-chip is-success";
       }
     } else {
+      SoundFX.play("wrong", this.soundEnabled);
       if (puzzleCard) puzzleCard.classList.add("flash-error");
       if (LEVELS[this.currentLevel].hasEnergy && this.energy > 0) {
         this.energy -= 1;
         this.updateEnergyDisplay();
         if (this.energy === 0) {
           this.outOfEnergy = true;
-          this.stopTimer();
-          const checkBtn = document.getElementById("checkBtn");
-          const resetBtn = document.getElementById("resetBtn");
-          if (checkBtn) checkBtn.disabled = true;
-          if (resetBtn) resetBtn.textContent = "Retry Level";
-          if (feedbackText) {
-            feedbackText.textContent =
-              "⚡ Out of Energy! The Resource Reactor shut down. Click Retry Level to try again!";
-            feedbackText.className = "feedback-line is-error";
-          }
-          if (puzzleStatus) {
-            puzzleStatus.textContent = "No Energy";
-            puzzleStatus.className = "status-chip is-warn";
-          }
+          this.showLoseScreen(
+            "Out of Energy",
+            "The Resource Reactor ran out of energy. Restart Level 2 and try again!"
+          );
           return;
         }
       }
