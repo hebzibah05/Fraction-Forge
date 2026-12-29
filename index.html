@@ -203,9 +203,30 @@
           Start Level 2: Resource Reactor
         </button>
         <button type="button" class="btn btn-start" id="playAgainBtn">
-          Play Again
+          Restart Level
         </button>
         <button type="button" class="btn btn-secondary" id="completeHomeBtn">
+          Home
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lose / Game Over Screen -->
+  <section class="level-complete-screen is-hidden" id="loseScreen" aria-label="Level failed">
+    <div class="welcome-card lose-card">
+      <div class="welcome-crest lose-crest" id="loseCrest" aria-hidden="true">⚡</div>
+      <p class="welcome-eyebrow lose-eyebrow" id="loseEyebrow">Out of Energy</p>
+      <h2 class="welcome-title" id="loseTitle">Try Again!</h2>
+      <p class="welcome-description" id="loseDescription">
+        The Resource Reactor ran out of energy. Review your fraction strategy
+        and give it another shot!
+      </p>
+      <div class="complete-actions">
+        <button type="button" class="btn btn-start" id="loseRetryBtn">
+          Restart Level
+        </button>
+        <button type="button" class="btn btn-secondary" id="loseHomeBtn">
           Home
         </button>
       </div>
