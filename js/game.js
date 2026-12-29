@@ -3,48 +3,132 @@
  * Colorful fantasy workshop theme with interactive fraction puzzles.
  */
 
+const TILE_THEMES = [
+  "tile-teal",
+  "tile-violet",
+  "tile-rose",
+  "tile-amber",
+  "tile-sky",
+  "tile-emerald",
+];
+
 const PUZZLES = [
   {
     level: 1,
-    targetNum: 1,
-    targetDen: 2,
-    unitDen: 4,
-    pieces: [1, 1, 1, 1],
-    hint: "Select crystal quarters that add up to 1/2.",
+    targetNum: 3,
+    targetDen: 4,
+    unitDen: 12,
+    pieces: [
+      { num: 1, den: 2 },
+      { num: 1, den: 4 },
+      { num: 1, den: 3 },
+      { num: 3, den: 4 },
+      { num: 1, den: 6 },
+      { num: 1, den: 3 },
+    ],
+    hint: "Select colorful fraction tiles that add up to 3/4 (try 1/2 + 1/4 or 3/4!).",
   },
   {
     level: 2,
-    targetNum: 3,
-    targetDen: 4,
-    unitDen: 4,
-    pieces: [1, 1, 1, 1],
-    hint: "Combine three 1/4 shards to forge 3/4.",
-  },
-  {
-    level: 3,
-    targetNum: 2,
-    targetDen: 3,
-    unitDen: 6,
-    pieces: [1, 2, 1, 2],
-    hint: "Mix sixths so your potion equals 2/3.",
-  },
-  {
-    level: 4,
     targetNum: 5,
     targetDen: 6,
     unitDen: 6,
-    pieces: [1, 2, 2, 1],
-    hint: "Forge 5/6 using the glowing rune pieces.",
+    pieces: [
+      { num: 1, den: 2 },
+      { num: 1, den: 3 },
+      { num: 1, den: 6 },
+      { num: 2, den: 6 },
+      { num: 1, den: 2 },
+      { num: 2, den: 3 },
+    ],
+    hint: "Combine fraction tiles such as 1/2 + 1/3 to forge 5/6.",
+  },
+  {
+    level: 3,
+    targetNum: 1,
+    targetDen: 1,
+    unitDen: 12,
+    pieces: [
+      { num: 1, den: 2 },
+      { num: 1, den: 3 },
+      { num: 1, den: 4 },
+      { num: 1, den: 6 },
+      { num: 3, den: 4 },
+      { num: 2, den: 3 },
+    ],
+    hint: "Forge 1 whole (1/1) using any matching combination of tiles.",
+  },
+  {
+    level: 4,
+    targetNum: 7,
+    targetDen: 8,
+    unitDen: 8,
+    pieces: [
+      { num: 1, den: 2 },
+      { num: 3, den: 8 },
+      { num: 1, den: 4 },
+      { num: 1, den: 8 },
+      { num: 5, den: 8 },
+      { num: 1, den: 2 },
+    ],
+    hint: "Mix halves, quarters, and eighths to reach 7/8.",
   },
   {
     level: 5,
-    targetNum: 3,
-    targetDen: 5,
-    unitDen: 10,
-    pieces: [2, 2, 2, 1, 1],
-    hint: "Match 3/5 using tenths (remember: 3/5 = 6/10).",
+    targetNum: 2,
+    targetDen: 3,
+    unitDen: 6,
+    pieces: [
+      { num: 1, den: 3 },
+      { num: 1, den: 6 },
+      { num: 1, den: 2 },
+      { num: 1, den: 3 },
+      { num: 2, den: 6 },
+      { num: 1, den: 6 },
+    ],
+    hint: "Match 2/3 using thirds, halves, or sixths.",
   },
 ];
+
+function gcd(a, b) {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function lcm(a, b) {
+  return Math.abs(a * b) / gcd(a, b);
+}
+
+/**
+ * Reduces a fraction to its simplest form using the greatest common divisor (GCD).
+ * Example: simplifyFraction(6, 9) => { num: 2, den: 3, divisor: 3, text: "2/3" }
+ */
+function simplifyFraction(num, den) {
+  if (den === 0) {
+    throw new Error("Denominator cannot be zero.");
+  }
+  if (num === 0) {
+    return { num: 0, den: 1, divisor: Math.abs(den), text: "0" };
+  }
+  const sign = den < 0 ? -1 : 1;
+  const n = num * sign;
+  const d = den * sign;
+  const divisor = gcd(n, d);
+  const simpleNum = n / divisor;
+  const simpleDen = d / divisor;
+  return {
+    num: simpleNum,
+    den: simpleDen,
+    divisor,
+    text: simpleDen === 1 ? String(simpleNum) : `${simpleNum}/${simpleDen}`,
+  };
+}
 
 const ForgeApp = {
   canvas: null,
@@ -60,6 +144,7 @@ const ForgeApp = {
 
   puzzleIndex: 0,
   selectedIndices: new Set(),
+  operationMode: "add",
   score: 0,
   solvedCurrent: false,
 
@@ -82,9 +167,12 @@ const ForgeApp = {
     const startGameBtn = document.getElementById("startGameBtn");
     const backHomeBtn = document.getElementById("backHomeBtn");
     const toggleAudioBtn = document.getElementById("toggleAudioBtn");
+    const selectBtn = document.getElementById("selectBtn");
     const checkBtn = document.getElementById("checkBtn");
     const resetBtn = document.getElementById("resetBtn");
     const nextBtn = document.getElementById("nextBtn");
+    const modeAddBtn = document.getElementById("modeAddBtn");
+    const modeSubBtn = document.getElementById("modeSubBtn");
     const welcomeScreen = document.getElementById("welcomeScreen");
     const gameScreen = document.getElementById("gameScreen");
 
@@ -111,6 +199,9 @@ const ForgeApp = {
       });
     }
 
+    if (modeAddBtn) modeAddBtn.addEventListener("click", () => this.setOperationMode("add"));
+    if (modeSubBtn) modeSubBtn.addEventListener("click", () => this.setOperationMode("sub"));
+    if (selectBtn) selectBtn.addEventListener("click", () => this.selectNextTile());
     if (checkBtn) checkBtn.addEventListener("click", () => this.checkAnswer());
     if (resetBtn) resetBtn.addEventListener("click", () => this.resetSelection());
     if (nextBtn) {
@@ -151,12 +242,18 @@ const ForgeApp = {
 
     if (pieceGrid) {
       pieceGrid.innerHTML = "";
-      puzzle.pieces.forEach((num, idx) => {
+      puzzle.pieces.forEach((piece, idx) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "piece-btn";
-        btn.textContent = `${num}/${puzzle.unitDen}`;
+        const theme = TILE_THEMES[idx % TILE_THEMES.length];
+        btn.className = `piece-btn ${theme}`;
         btn.setAttribute("aria-pressed", "false");
+        btn.setAttribute("aria-label", `${piece.num} over ${piece.den}`);
+        btn.innerHTML = `
+          <span class="frac-num">${piece.num}</span>
+          <span class="frac-bar" aria-hidden="true"></span>
+          <span class="frac-den">${piece.den}</span>
+        `;
         btn.addEventListener("click", () => this.togglePiece(idx, btn));
         pieceGrid.appendChild(btn);
       });
@@ -165,35 +262,170 @@ const ForgeApp = {
     this.updateCurrentReadout();
   },
 
+  selectNextTile() {
+    const buttons = Array.from(document.querySelectorAll("#pieceGrid .piece-btn"));
+    const nextIdx = buttons.findIndex((_, idx) => !this.selectedIndices.has(idx));
+    if (nextIdx >= 0) {
+      this.togglePiece(nextIdx, buttons[nextIdx]);
+    } else {
+      const feedbackText = document.getElementById("feedbackText");
+      if (feedbackText) {
+        feedbackText.textContent = "All fraction tiles are already selected!";
+        feedbackText.className = "feedback-line";
+      }
+    }
+  },
+
   togglePiece(index, buttonEl) {
     if (this.selectedIndices.has(index)) {
       this.selectedIndices.delete(index);
-      buttonEl.classList.remove("is-selected");
+      buttonEl.classList.remove("is-selected", "is-pop");
       buttonEl.setAttribute("aria-pressed", "false");
     } else {
       this.selectedIndices.add(index);
       buttonEl.classList.add("is-selected");
+      buttonEl.classList.remove("is-pop");
+      void buttonEl.offsetWidth;
+      buttonEl.classList.add("is-pop");
       buttonEl.setAttribute("aria-pressed", "true");
     }
-    this.pulseBoost = 0.5;
+    this.pulseBoost = 0.55;
     this.updateCurrentReadout();
   },
 
-  getSelectedSum() {
+  setOperationMode(mode) {
+    this.operationMode = mode === "sub" ? "sub" : "add";
+    const modeAddBtn = document.getElementById("modeAddBtn");
+    const modeSubBtn = document.getElementById("modeSubBtn");
+    if (modeAddBtn) {
+      modeAddBtn.classList.toggle("is-active", this.operationMode === "add");
+      modeAddBtn.setAttribute("aria-pressed", String(this.operationMode === "add"));
+    }
+    if (modeSubBtn) {
+      modeSubBtn.classList.toggle("is-active", this.operationMode === "sub");
+      modeSubBtn.setAttribute("aria-pressed", String(this.operationMode === "sub"));
+    }
+    this.updateCurrentReadout();
+  },
+
+  getCalculationBreakdown() {
     const puzzle = PUZZLES[this.puzzleIndex];
-    let total = 0;
-    this.selectedIndices.forEach((idx) => {
-      total += puzzle.pieces[idx];
+    const selected = Array.from(this.selectedIndices).map((idx) => puzzle.pieces[idx]);
+    const isSub = this.operationMode === "sub";
+    const opSymbol = isSub ? "−" : "+";
+
+    if (selected.length === 0) {
+      return {
+        selected,
+        commonDen: puzzle.targetDen,
+        rawNum: 0,
+        num: 0,
+        den: puzzle.targetDen,
+        equationText: isSub
+          ? "Select two fractions to see their subtraction."
+          : "Select two fractions to see their addition.",
+      };
+    }
+
+    let commonDen = 1;
+    selected.forEach((piece) => {
+      commonDen = lcm(commonDen, piece.den);
     });
-    return { num: total, den: puzzle.unitDen };
+
+    const converted = selected.map((piece) => ({
+      num: piece.num * (commonDen / piece.den),
+      den: commonDen,
+    }));
+
+    const rawNum = converted.reduce(
+      (acc, p, idx) => (idx === 0 ? p.num : isSub ? acc - p.num : acc + p.num),
+      0
+    );
+    const simplified = simplifyFraction(rawNum, commonDen);
+    const { num, den, divisor } = simplified;
+
+    const origExpr = selected.map((p) => `${p.num}/${p.den}`).join(` ${opSymbol} `);
+    const hasDiffDen = new Set(selected.map((p) => p.den)).size > 1;
+    const resultStr = simplified.text;
+
+    let equationText = origExpr;
+    if (selected.length === 1 && divisor > 1) {
+      equationText = `${origExpr} = ${resultStr} (simplified)`;
+    } else if (selected.length >= 2) {
+      if (hasDiffDen) {
+        const convExpr = converted.map((p) => `${p.num}/${p.den}`).join(` ${opSymbol} `);
+        equationText = `${origExpr} = ${convExpr} = ${rawNum}/${commonDen}`;
+        if (divisor > 1 || rawNum === 0 || den === 1) {
+          equationText += ` = ${resultStr}`;
+        }
+      } else {
+        equationText = `${origExpr} = ${rawNum}/${commonDen}`;
+        if (divisor > 1 || rawNum === 0 || den === 1) {
+          equationText += ` = ${resultStr}`;
+        }
+      }
+    }
+
+    return { selected, commonDen, rawNum, num, den, equationText };
+  },
+
+  getSelectedSum() {
+    const { num, den } = this.getCalculationBreakdown();
+    return { num, den };
   },
 
   updateCurrentReadout() {
     const currentFraction = document.getElementById("currentFraction");
-    const { num, den } = this.getSelectedSum();
+    const equationBox = document.getElementById("equationBox");
+    const breakdown = this.getCalculationBreakdown();
     if (currentFraction) {
-      currentFraction.textContent = `${num}/${den}`;
+      currentFraction.textContent = `${breakdown.num}/${breakdown.den}`;
     }
+    if (equationBox) {
+      equationBox.textContent = breakdown.equationText;
+    }
+    this.renderSelectedTray();
+  },
+
+  renderSelectedTray() {
+    const selectedCount = document.getElementById("selectedCount");
+    const selectedChips = document.getElementById("selectedChips");
+    const count = this.selectedIndices.size;
+
+    if (selectedCount) {
+      selectedCount.textContent = `${count} selected`;
+    }
+
+    if (!selectedChips) return;
+
+    selectedChips.innerHTML = "";
+    if (count === 0) {
+      const empty = document.createElement("span");
+      empty.className = "selected-empty";
+      empty.textContent = "Tap tiles above to add them here.";
+      selectedChips.appendChild(empty);
+      return;
+    }
+
+    const puzzle = PUZZLES[this.puzzleIndex];
+    const gridButtons = document.querySelectorAll("#pieceGrid .piece-btn");
+
+    this.selectedIndices.forEach((idx) => {
+      const piece = puzzle.pieces[idx];
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "selected-chip";
+      chip.title = `Remove ${piece.num}/${piece.den}`;
+      chip.setAttribute("aria-label", `Remove ${piece.num} over ${piece.den}`);
+      chip.innerHTML = `<span>${piece.num}/${piece.den}</span><span class="selected-chip-remove" aria-hidden="true">✕</span>`;
+      chip.addEventListener("click", () => {
+        const targetBtn = gridButtons[idx];
+        if (targetBtn) {
+          this.togglePiece(idx, targetBtn);
+        }
+      });
+      selectedChips.appendChild(chip);
+    });
   },
 
   checkAnswer() {
@@ -204,6 +436,12 @@ const ForgeApp = {
     const scoreDisplay = document.getElementById("scoreDisplay");
 
     const isMatch = num * puzzle.targetDen === puzzle.targetNum * den;
+    const puzzleCard = document.querySelector(".puzzle-card");
+
+    if (puzzleCard) {
+      puzzleCard.classList.remove("flash-success", "flash-error");
+      void puzzleCard.offsetWidth;
+    }
 
     if (isMatch) {
       if (!this.solvedCurrent) {
@@ -212,17 +450,27 @@ const ForgeApp = {
         if (scoreDisplay) scoreDisplay.textContent = String(this.score);
       }
       this.pulseBoost = 1.6;
+      if (puzzleCard) puzzleCard.classList.add("flash-success");
       if (feedbackText) {
-        feedbackText.textContent = "✨ Forged perfectly! +100 points. Try the next puzzle!";
+        const expr = this.getCalculationBreakdown().equationText;
+        feedbackText.textContent =
+          `🎉 Awesome work, Fraction Smith! ${expr} matches ${puzzle.targetNum}/${puzzle.targetDen}! (+100 points)`;
+        feedbackText.className = "feedback-line is-success";
       }
       if (puzzleStatus) {
         puzzleStatus.textContent = "Forged!";
         puzzleStatus.className = "status-chip is-success";
       }
     } else {
+      if (puzzleCard) puzzleCard.classList.add("flash-error");
       if (feedbackText) {
+        const extraHint =
+          this.operationMode === "sub" && num < 0
+            ? " Tip: select the larger fraction first when subtracting!"
+            : " Try adjusting your tiles or switching between + Add and − Subtract.";
         feedbackText.textContent =
-          `Not quite — ${num}/${den} doesn't match ${puzzle.targetNum}/${puzzle.targetDen}. Adjust your pieces and try again!`;
+          `Not quite — ${num}/${den} doesn't match ${puzzle.targetNum}/${puzzle.targetDen}.${extraHint}`;
+        feedbackText.className = "feedback-line is-error";
       }
       if (puzzleStatus) {
         puzzleStatus.textContent = "Try Again";
