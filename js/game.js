@@ -144,6 +144,8 @@ const ForgeApp = {
 
   puzzleIndex: 0,
   selectedIndices: new Set(),
+  solvedPuzzles: new Set(),
+  usedHint: false,
   operationMode: "add",
   score: 0,
   solvedCurrent: false,
@@ -195,11 +197,25 @@ const ForgeApp = {
 
     const restartLevel = () => {
       this.score = 0;
+      this.solvedPuzzles.clear();
       const scoreDisplay = document.getElementById("scoreDisplay");
       if (scoreDisplay) scoreDisplay.textContent = "0";
       this.loadPuzzle(0);
       openGameScreen();
     };
+
+    const hintBtn = document.getElementById("hintBtn");
+    if (hintBtn) {
+      hintBtn.addEventListener("click", () => {
+        this.usedHint = true;
+        const instructionText = document.getElementById("instructionText");
+        if (instructionText) {
+          instructionText.textContent = PUZZLES[this.puzzleIndex].hint;
+        }
+        hintBtn.disabled = true;
+        hintBtn.textContent = "Hint Used";
+      });
+    }
 
     if (startGameBtn) startGameBtn.addEventListener("click", openGameScreen);
     if (backHomeBtn) backHomeBtn.addEventListener("click", openWelcomeScreen);
@@ -249,12 +265,14 @@ const ForgeApp = {
   loadPuzzle(index) {
     this.puzzleIndex = index;
     this.selectedIndices.clear();
-    this.solvedCurrent = false;
+    this.usedHint = false;
+    this.solvedCurrent = this.solvedPuzzles.has(index);
 
     const puzzle = PUZZLES[this.puzzleIndex];
     const progressDisplay = document.getElementById("progressDisplay");
     const targetFraction = document.getElementById("targetFraction");
     const instructionText = document.getElementById("instructionText");
+    const hintBtn = document.getElementById("hintBtn");
     const feedbackText = document.getElementById("feedbackText");
     const puzzleStatus = document.getElementById("puzzleStatus");
     const pieceGrid = document.getElementById("pieceGrid");
@@ -263,7 +281,14 @@ const ForgeApp = {
       progressDisplay.textContent = `${this.puzzleIndex + 1} / ${PUZZLES.length}`;
     }
     if (targetFraction) targetFraction.textContent = `${puzzle.targetNum}/${puzzle.targetDen}`;
-    if (instructionText) instructionText.textContent = puzzle.hint;
+    if (instructionText) {
+      instructionText.textContent =
+        "Select fraction tiles to match the Target Fraction. Earn +10 pts, plus +5 bonus pts without a hint!";
+    }
+    if (hintBtn) {
+      hintBtn.disabled = false;
+      hintBtn.textContent = "💡 Hint";
+    }
     if (feedbackText) feedbackText.textContent = "";
     if (puzzleStatus) {
       puzzleStatus.textContent = "Ready";
@@ -493,16 +518,25 @@ const ForgeApp = {
     const isMatch = num * puzzle.targetDen === puzzle.targetNum * den;
 
     if (isMatch) {
-      if (!this.solvedCurrent) {
+      let pointsMsg = "Already scored for this puzzle.";
+      if (!this.solvedPuzzles.has(this.puzzleIndex)) {
+        this.solvedPuzzles.add(this.puzzleIndex);
         this.solvedCurrent = true;
-        this.score += 100;
+        const basePoints = 10;
+        const bonusPoints = this.usedHint ? 0 : 5;
+        const earned = basePoints + bonusPoints;
+        this.score += earned;
         if (scoreDisplay) scoreDisplay.textContent = String(this.score);
+        pointsMsg =
+          bonusPoints > 0
+            ? `+${basePoints} pts + ${bonusPoints} no-hint bonus!`
+            : `+${basePoints} pts!`;
       }
       this.pulseBoost = 1.6;
       if (puzzleCard) puzzleCard.classList.add("flash-success");
       if (feedbackText) {
         feedbackText.textContent =
-          `✅ Correct! ${breakdown.equationText} equals ${puzzle.targetNum}/${puzzle.targetDen}! (+100 points)`;
+          `✅ Correct! ${breakdown.equationText} equals ${puzzle.targetNum}/${puzzle.targetDen}! (${pointsMsg})`;
         feedbackText.className = "feedback-line is-success";
       }
       if (puzzleStatus) {
