@@ -97,6 +97,15 @@
             <span class="status-chip" id="puzzleStatus">Ready</span>
           </div>
 
+          <div class="mode-toggle" role="group" aria-label="Operation mode">
+            <button type="button" class="mode-btn is-active" id="modeAddBtn" aria-pressed="true">
+              + Add
+            </button>
+            <button type="button" class="mode-btn" id="modeSubBtn" aria-pressed="false">
+              − Subtract
+            </button>
+          </div>
+
           <div class="fraction-readout">
             <div class="fraction-box target-box">
               <span class="fraction-box-label">Target</span>
@@ -113,14 +122,30 @@
             <!-- Populated by js/game.js -->
           </div>
 
+          <div class="selected-tray" id="selectedTray" aria-label="Selected fractions">
+            <div class="selected-tray-header">
+              <span class="selected-tray-title">Selected Fractions</span>
+              <span class="selected-count-badge" id="selectedCount">0 selected</span>
+            </div>
+            <div class="selected-chips" id="selectedChips">
+              <span class="selected-empty">Tap tiles above to add them here.</span>
+            </div>
+            <div class="equation-box" id="equationBox" aria-live="polite">
+              Select two fractions to see their addition.
+            </div>
+          </div>
+
           <p class="feedback-line" id="feedbackText" aria-live="polite"></p>
 
           <div class="puzzle-actions">
-            <button type="button" class="btn btn-forge" id="checkBtn">
-              Forge!
+            <button type="button" class="btn btn-select btn-sm" id="selectBtn">
+              Select
             </button>
             <button type="button" class="btn btn-secondary btn-sm" id="resetBtn">
-              Reset
+              Clear
+            </button>
+            <button type="button" class="btn btn-forge" id="checkBtn">
+              Submit
             </button>
             <button type="button" class="btn btn-teal btn-sm" id="nextBtn">
               Next Puzzle
