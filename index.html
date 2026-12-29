@@ -11,49 +11,70 @@
     <div class="glow glow-amber"></div>
     <div class="glow glow-violet"></div>
     <div class="glow glow-teal"></div>
+    <div class="glow glow-rose"></div>
+    <div class="floating-prop prop-1">⚗️</div>
+    <div class="floating-prop prop-2">💎</div>
+    <div class="floating-prop prop-3">✨</div>
+    <div class="floating-prop prop-4">⚒️</div>
     <div class="sparkles" id="sparkles"></div>
   </div>
 
-  <main class="forge-shell">
+  <!-- Welcome Screen -->
+  <section class="welcome-screen" id="welcomeScreen" aria-label="Welcome screen">
+    <div class="welcome-card">
+      <div class="welcome-crest" aria-hidden="true">⚒️</div>
+      <p class="welcome-eyebrow">Enchanted Math Workshop</p>
+      <h1 class="welcome-title">Fraction Forge</h1>
+      <p class="welcome-description">
+        Step into a colorful fantasy workshop where glowing potions, crystal
+        shards, and ancient runes bring fractions to life. Forge your skills,
+        solve clever puzzles, and become a Master Fraction Smith!
+      </p>
+
+      <div class="welcome-badges" aria-hidden="true">
+        <span class="badge badge-teal">🧪 Mix Potions</span>
+        <span class="badge badge-violet">🔮 Match Runes</span>
+        <span class="badge badge-amber">⭐ Level Up</span>
+      </div>
+
+      <button type="button" class="btn btn-start" id="startGameBtn">
+        Start Game
+      </button>
+    </div>
+  </section>
+
+  <!-- Game Screen -->
+  <main class="forge-shell is-hidden" id="gameScreen" aria-label="Game screen">
     <header class="forge-header">
       <div class="brand">
         <span class="brand-badge" aria-hidden="true">⚗️</span>
         <div>
-          <h1 class="brand-title">Fraction Forge</h1>
+          <h2 class="brand-title">Fraction Forge</h2>
           <p class="brand-subtitle">Fantasy Workshop &amp; Alchemical Math Studio</p>
         </div>
       </div>
 
-      <div class="status-pill" id="engineStatus">
-        <span class="status-dot"></span>
-        <span>Workshop Ready</span>
+      <div class="header-actions">
+        <div class="status-pill" id="engineStatus">
+          <span class="status-dot"></span>
+          <span>Workshop Ready</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="toggleAudioBtn" aria-pressed="true">
+          Sound: On
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="backHomeBtn">
+          Home
+        </button>
       </div>
     </header>
 
     <section class="forge-stage-card" aria-label="Game stage">
       <canvas id="forgeCanvas" width="960" height="540"></canvas>
-
-      <div class="stage-overlay" id="titleOverlay">
-        <div class="crest" aria-hidden="true">⚒️</div>
-        <h2 class="overlay-title">Welcome to the Forge</h2>
-        <p class="overlay-copy">
-          The anvil is warm, the crystal vials are gleaming, and the enchanted
-          workshop is ready for crafting. Gameplay mechanics are not built yet.
-        </p>
-        <div class="overlay-actions">
-          <button type="button" class="btn btn-primary" id="previewBtn">
-            Ignite Forge Preview
-          </button>
-          <button type="button" class="btn btn-secondary" id="toggleAudioBtn" aria-pressed="true">
-            Sound: On
-          </button>
-        </div>
-      </div>
     </section>
 
     <footer class="forge-footer">
-      <span>Fraction Forge v0.1 &middot; Project Scaffold</span>
-      <span>HTML &middot; CSS &middot; JavaScript (2D Canvas)</span>
+      <span>Fraction Forge v0.2 &middot; Welcome &amp; Game Screen</span>
+      <span>Press Esc to return to the Welcome Screen</span>
     </footer>
   </main>
 

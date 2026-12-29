@@ -1,7 +1,6 @@
 /**
- * Fraction Forge — Project Scaffold
+ * Fraction Forge — Welcome Screen & Game Stage Scaffold
  * Colorful fantasy workshop theme shell.
- * Gameplay mechanics are intentionally not implemented yet.
  */
 
 const ForgeApp = {
@@ -11,17 +10,17 @@ const ForgeApp = {
   height: 540,
   rafId: null,
   time: 0,
-  previewActive: false,
+  inGame: false,
   soundEnabled: true,
   embers: [],
 
   init() {
     this.canvas = document.getElementById("forgeCanvas");
-    if (!this.canvas) return;
-
-    this.ctx = this.canvas.getContext("2d");
-    this.width = this.canvas.width;
-    this.height = this.canvas.height;
+    if (this.canvas) {
+      this.ctx = this.canvas.getContext("2d");
+      this.width = this.canvas.width;
+      this.height = this.canvas.height;
+    }
 
     this.seedAmbientSparkles();
     this.seedEmbers(28);
@@ -30,17 +29,33 @@ const ForgeApp = {
   },
 
   bindUI() {
-    const previewBtn = document.getElementById("previewBtn");
+    const startGameBtn = document.getElementById("startGameBtn");
+    const backHomeBtn = document.getElementById("backHomeBtn");
     const toggleAudioBtn = document.getElementById("toggleAudioBtn");
-    const titleOverlay = document.getElementById("titleOverlay");
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const gameScreen = document.getElementById("gameScreen");
     const statusText = document.querySelector("#engineStatus span:last-child");
 
-    if (previewBtn && titleOverlay) {
-      previewBtn.addEventListener("click", () => {
-        this.previewActive = true;
-        titleOverlay.classList.add("is-hidden");
-        if (statusText) statusText.textContent = "Workshop Preview Active";
-      });
+    const openGameScreen = () => {
+      this.inGame = true;
+      if (welcomeScreen) welcomeScreen.classList.add("is-hidden");
+      if (gameScreen) gameScreen.classList.remove("is-hidden");
+      if (statusText) statusText.textContent = "Workshop Active";
+    };
+
+    const openWelcomeScreen = () => {
+      this.inGame = false;
+      if (gameScreen) gameScreen.classList.add("is-hidden");
+      if (welcomeScreen) welcomeScreen.classList.remove("is-hidden");
+      if (statusText) statusText.textContent = "Workshop Ready";
+    };
+
+    if (startGameBtn) {
+      startGameBtn.addEventListener("click", openGameScreen);
+    }
+
+    if (backHomeBtn) {
+      backHomeBtn.addEventListener("click", openWelcomeScreen);
     }
 
     if (toggleAudioBtn) {
@@ -52,10 +67,8 @@ const ForgeApp = {
     }
 
     window.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && this.previewActive && titleOverlay) {
-        this.previewActive = false;
-        titleOverlay.classList.remove("is-hidden");
-        if (statusText) statusText.textContent = "Workshop Ready";
+      if (event.key === "Escape" && this.inGame) {
+        openWelcomeScreen();
       }
     });
   },
@@ -64,7 +77,7 @@ const ForgeApp = {
     const container = document.getElementById("sparkles");
     if (!container) return;
 
-    const count = 18;
+    const count = 22;
     for (let i = 0; i < count; i += 1) {
       const dot = document.createElement("span");
       dot.className = "sparkle";
@@ -102,7 +115,9 @@ const ForgeApp = {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       this.update(dt);
-      this.render();
+      if (this.inGame && this.ctx) {
+        this.render();
+      }
       this.rafId = requestAnimationFrame(frame);
     };
 
@@ -156,7 +171,7 @@ const ForgeApp = {
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // Decorative floating shelf + potion vials (purely visual)
+    // Decorative shelves + potion vials
     this.drawShelf(115, 210, 150);
     this.drawPotionVial(150, 210, "#34d3c4", 0.9);
     this.drawPotionVial(195, 210, "#ff6b9d", 0.65);
@@ -190,20 +205,14 @@ const ForgeApp = {
     ctx.fillStyle = "#e09f3e";
     ctx.fillRect(0, 418, width, 6);
 
-    // Center fantasy anvil silhouette
+    // Center fantasy anvil
     this.drawAnvil(width / 2, 420);
 
-    // Subtle preview hint when overlay is dismissed
-    if (this.previewActive) {
-      ctx.fillStyle = "rgba(255, 246, 229, 0.9)";
-      ctx.font = "600 18px 'Trebuchet MS', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(
-        "Workshop Scene Ready — Gameplay Coming Soon (Press Esc to return)",
-        width / 2,
-        62
-      );
-    }
+    // Subtle ready message
+    ctx.fillStyle = "rgba(255, 246, 229, 0.9)";
+    ctx.font = "600 18px 'Trebuchet MS', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Game Screen Ready — Puzzle Gameplay Coming Soon", width / 2, 62);
   },
 
   drawShelf(x, y, w) {
@@ -219,13 +228,11 @@ const ForgeApp = {
     const bob = Math.sin(this.time * 2 + cx * 0.05) * 1.5;
     const baseY = shelfY + bob;
 
-    // Glass bulb
     ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
     ctx.beginPath();
     ctx.arc(cx, baseY - 18, 16, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing liquid
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, baseY - 18, 13, 0, Math.PI * 2);
@@ -235,7 +242,6 @@ const ForgeApp = {
     ctx.fillRect(cx - 16, liquidTop, 32, 34);
     ctx.restore();
 
-    // Neck & cork
     ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
     ctx.fillRect(cx - 5, baseY - 40, 10, 10);
     ctx.fillStyle = "#c98b55";
@@ -247,13 +253,11 @@ const ForgeApp = {
     ctx.save();
     ctx.translate(cx, floorY);
 
-    // Base shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.beginPath();
     ctx.ellipse(0, 4, 96, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Anvil body
     const metal = ctx.createLinearGradient(0, -76, 0, 0);
     metal.addColorStop(0, "#8f98c2");
     metal.addColorStop(0.5, "#596088");
@@ -277,7 +281,6 @@ const ForgeApp = {
     ctx.closePath();
     ctx.fill();
 
-    // Golden rune accent
     ctx.strokeStyle = "#ffcb57";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
