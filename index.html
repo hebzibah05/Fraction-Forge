@@ -86,11 +86,16 @@
       <aside class="side-panel" aria-label="Puzzle and instructions">
         <!-- Instruction Panel -->
         <section class="panel-card instruction-card" aria-label="Instructions">
-          <h3 class="panel-title">📜 Instructions</h3>
+          <div class="puzzle-header">
+            <h3 class="panel-title">📜 Instructions</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="hintBtn">
+              💡 Hint
+            </button>
+          </div>
           <p class="panel-copy" id="instructionText">
-            Select the crystal fraction pieces below so their sum matches the
-            <strong>Target Fraction</strong>. Then press <strong>Forge!</strong>
-            to power up the anvil and earn points.
+            Select fraction tiles to match the <strong>Target Fraction</strong>.
+            Earn <strong>+10 pts</strong> per puzzle and <strong>+5 bonus pts</strong>
+            without using a hint!
           </p>
         </section>
 
