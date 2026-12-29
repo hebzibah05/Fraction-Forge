@@ -483,9 +483,9 @@ body {
 }
 
 .status-chip.is-success {
-  background: rgba(255, 203, 87, 0.22);
-  border-color: var(--gold);
-  color: var(--gold-light);
+  background: rgba(52, 211, 153, 0.24);
+  border-color: #34d399;
+  color: #a7f3d0;
 }
 
 .status-chip.is-warn {
@@ -661,7 +661,7 @@ body {
 
 @keyframes flashSuccess {
   0%, 100% { box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
-  50% { box-shadow: 0 0 36px rgba(52, 211, 196, 0.65), inset 0 0 18px rgba(255, 203, 87, 0.3); }
+  50% { box-shadow: 0 0 38px rgba(52, 211, 153, 0.72), inset 0 0 18px rgba(52, 211, 153, 0.32); }
 }
 
 @keyframes flashError {
@@ -771,7 +771,7 @@ body {
 }
 
 .feedback-line.is-success {
-  color: #9ff5ec;
+  color: #6ee7b7;
 }
 
 .puzzle-actions {
