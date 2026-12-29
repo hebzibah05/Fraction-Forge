@@ -835,6 +835,20 @@ body {
 
 .complete-card {
   border-color: rgba(52, 211, 153, 0.65);
+  animation: cardEnter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.lose-card {
+  border-color: rgba(255, 107, 157, 0.65);
+  animation: cardEnter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.lose-crest {
+  background: linear-gradient(145deg, #ff9ebb, var(--rose), #d6336c);
+}
+
+.lose-eyebrow {
+  color: #ffc2d7;
 }
 
 .complete-stats {
